@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGRO CONECTA UMB Local</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px system-ui,sans-serif; background: #081710; color: #e5f5eb; }
+[hidden] { display: none !important; }
+button,input,select { font: inherit; border-radius: 8px; padding: 11px; }
+button { cursor: pointer; border: 0; background: #51df98; color: #082719; font-weight: 650; }
+button:hover { filter: brightness(1.12); }
+button:disabled { opacity: .5; cursor: wait; }
+input,select { width: 100%; background: #0a2017; color: #fff; border: 1px solid #38634e; }
+label { display: grid; gap: 6px; color: #b5d7c3; }
+form { display: grid; gap: 14px; }
+.panel { background: #122a20; border: 1px solid #294b3b; border-radius: 16px; padding: 22px; margin-bottom: 18px; }
+#auth { max-width: 460px; margin: 8vh auto; padding: 26px; }
+#app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+aside { background: #10271d; padding: 18px; }
+nav { display: grid; gap: 5px; }
+nav button { text-align: left; background: transparent; color: #c5e4d1; }
+nav button.active { background: #28583f; color: #fff; }
+main { padding: 25px; min-width: 0; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+small,.muted { color: #a5c6b2; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 14px; }
+.metric { font-size: 30px; color: #63e5a1; font-weight: bold; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.secondary { background: #315844; color: white; }
+.danger { background: #783b3b; color: white; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th,td { text-align: left; padding: 12px; border-bottom: 1px solid #345344; }
+#message { position: sticky; top: 0; z-index: 2; padding: 12px; background: #28583f; white-space: pre-wrap; }
+.plot { background: repeating-linear-gradient(120deg,#315e29 0 12px,#477d38 12px 24px); border: 2px solid #75a65a; min-height: 130px; border-radius: 15px; padding: 18px; text-shadow: 0 1px 3px black; transition: transform .2s; }
+.plot:hover { transform: translateY(-4px); }
+.bar { background: #234536; border-radius: 10px; overflow: hidden; height: 12px; margin: 8px 0; }
+.bar span { display: block; height: 100%; background: #50d99a; }
+@media(max-width:760px) { #app { grid-template-columns: 1fr; } nav { grid-template-columns: repeat(2,1fr); } main { padding: 14px; } }
+</style>
+</head>
+<body>
+<div id="message" role="status" hidden></div>
+<section id="auth" class="panel">
+<h1>🌱 AGRO CONECTA UMB</h1>
+<p class="muted">Agricultura digital · Plataforma Local</p>
+<form id="loginForm">
+<label>Correo electrónico<input id="email" type="email" required autocomplete="email"></label>
+<label>Contraseña<input id="password" type="password" minlength="8" required autocomplete="current-password"></label>
+<button type="submit">Iniciar sesión</button>
+<button type="button" id="signup" class="secondary">Crear cuenta</button>
+<small>Demostración local: usa una contraseña de prueba, no una contraseña real.</small>
+</form>
+</section>
+<section id="app" hidden>
+<aside><h2>🌱 AGRO UMB</h2><nav id="nav"></nav></aside>
+<main>
+<header><div><small id="account"></small><h1 id="heading"></h1></div><div class="actions"><button id="refresh" class="secondary">Actualizar</button><button id="logout">Cerrar sesión</button></div></header>
+<div id="content"></div>
+</main>
+</section>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const schemas = {
+ parcelas: [['nombre','Nombre'],['cultivo','Cultivo'],['area','Superficie m²','number']],
+ sensores: [['parcela','Parcela','plot'],['humedad','Humedad del suelo %','percent'],['temperatura','Temperatura °C','signed'],['crecimiento','Crecimiento %','percent'],['salud','Salud %','percent']],
+ clima: [['fecha','Fecha','date'],['condicion','Condición'],['temperatura','Temperatura °C','signed'],['lluvia','Lluvia mm','number']],
+ riego: [['parcela','Parcela','plot'],['fecha','Fecha','date'],['litros','Agua utilizada L','number'],['referencia','Consumo tradicional comparable L','number']],
+ inventario: [['material','Material'],['cantidad','Existencias','number'],['unidad','Unidad'],['costo','Costo unitario MXN','number']],
+ logistica: [['actividad','Actividad'],['responsable','Responsable'],['destino','Destino'],['fecha','Fecha','date'],['estado','Estado','choice','Pendiente|En proceso|Completado']],
+ administracion: [['concepto','Concepto'],['tipo','Tipo','choice','Ingreso|Gasto'],['monto','Monto MXN','number'],['fecha','Fecha','date']],
+ cosechas: [['parcela','Parcela','plot'],['fecha','Fecha','date'],['kilos','Producción kg','number'],['precio','Precio por kg MXN','number']],
+ bitacora: [['fecha','Fecha','date'],['observacion','Observación']]
+};
+const menus = {inicio:'📊 Dashboard',parcelas:'🌱 Parcelas',sensores:'📡 Sensores',clima:'🌦️ Clima',riego:'💧 Riego',inventario:'📦 Inventario',logistica:'🚚 Logística',administracion:'💰 Administración',cosechas:'🌾 Cosechas',asistente:'🧠 Asistente',impacto:'🌍 Sostenibilidad',alertas:'🔔 Alertas',reportes:'📋 Reportes',bitacora:'📝 Bitácora',configuracion:'⚙️ Configuración'};
+let user, records = [], current = 'inicio', editing = null, busy = false;
+function notify(message) { $('message').textContent = message; $('message').hidden = false; }
+function node(tag,text,cls) { const el=document.createElement(tag); if(text!==undefined) el.textContent=text; if(cls) el.className=cls; return el; }
+function button(text,fn,cls) { const el=node('button',text,cls); el.type='button'; el.onclick=fn; return el; }
+function panel(title) { const el=node('section',undefined,'panel'); el.append(node('h2',title)); $('content').append(el); return el; }
+function list(module) { return records.filter(r=>r.module===module); }
+function sum(module,key) { return list(module).reduce((a,r)=>a+Number(r.data[key]||0),0); }
+function money(n) { return n.toLocaleString('es-MX',{style:'currency',currency:'MXN'}); }
+function plotName(id) { return list('parcelas').find(r=>r.id===id)?.data.nombre || 'Parcela eliminada'; }
+function latest(id) { return list('sensores').find(r=>r.data.parcela===id)?.data; }
+async function run(fn) {
+ if(busy) return;
+ busy=true;
+ try { await fn(); } catch(e) { notify(e.message || String(e)); } finally { busy=false; }
+}
+const read = (key, fallback) => JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));
+const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const accountsKey = 'agro-local-accounts-v1';
+const dataKey = () => 'agro-local-records-v1:' + user.email;
+async function digest(password, salt) {
+    if (!crypto.subtle) throw new Error('Abre el archivo en localhost o HTTPS para usar el login.');
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + password));
+    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
+}
+function saveRecords(next) { write(dataKey(), next); records = next; }
+async function load() { records = read(dataKey(), []); render(); }
+async function enter(email) {
+    user = {email}; current = 'inicio'; editing = null;
+    $('account').textContent = email;
+    await load(); $('auth').hidden = true; $('app').hidden = false;
+    $('password').value = '';
+}
+function authValues() {
+    if (!$('loginForm').reportValidity()) throw new Error('Completa los campos.');
+    return {email: $('email').value.trim().toLowerCase(), password: $('password').value};
+}
+$('loginForm').onsubmit = e => {
+    e.preventDefault(); run(async () => {
+        const {email,password} = authValues();
+        const account = read(accountsKey, []).find(a => a.email === email);
+        if (!account || await digest(password, account.salt) !== account.hash) throw new Error('Correo o contraseña incorrectos.');
+        await enter(email); notify('Sesión iniciada.');
+    });
+};
+$('signup').onclick = () => run(async () => {
+    const {email,password} = authValues();
+    const accounts = read(accountsKey, []);
+    if (accounts.some(a => a.email === email)) throw new Error('Esta cuenta ya existe.');
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
+    accounts.push({email,salt,hash:await digest(password,salt)});
+    write(accountsKey,accounts); await enter(email); notify('Cuenta local creada.');
+});
+$('logout').onclick = () => run(async () => {
+    records = []; user = null; editing = null;
+    $('content').replaceChildren(); $('app').hidden = true; $('auth').hidden = false;
+    $('password').value = ''; notify('Sesión cerrada.');
+});
+$('refresh').onclick=()=>run(async()=>{if(editing&&!confirm('¿Descartar cambios sin guardar?'))return;editing=null;await load();});
+function render() {
+ $('heading').textContent=menus[current]; $('content').replaceChildren();
+ for(const b of $('nav').children) b.classList.toggle('active',b.dataset.module===current);
+ if(schemas[current]) { renderCrud(current); return; }
+ if(current==='inicio') dashboard();
+ if(current==='asistente'||current==='alertas') recommendations();
+ if(current==='impacto') impact();
+ if(current==='reportes') reports();
+ if(current==='configuracion') {const p=panel('Cuenta y almacenamiento');p.append(node('p','Cuenta local de '+user.email+' · Almacenamiento en este navegador. No es autenticación segura de producción.'));}
+}
+function renderCrud(module) {
+ const p=panel(editing?'Editar registro':'Nuevo registro');
+ const form=node('form'); const fields={}; const old=records.find(r=>r.id===editing)?.data||{};
+ for(const [key,label,type,options] of schemas[module]) {
+  const wrap=node('label',label); const input=node(type==='plot'||type==='choice'?'select':'input');
+  if(type==='plot'||type==='choice') {
+   const opts=type==='plot'?list('parcelas').map(r=>[r.id,r.data.nombre]):options.split('|').map(v=>[v,v]);
+   const empty=node('option','Selecciona');empty.value='';input.append(empty);
+   for(const [v,t] of opts){const o=node('option',t);o.value=v;input.append(o);}
+  } else {input.type=type==='date'?'date':['number','signed','percent'].includes(type)?'number':'text';if(input.type==='number'){input.step='any';if(type!=='signed')input.min='0';if(type==='percent')input.max='100';}}
+  input.required=true;input.value=old[key]??'';fields[key]=input;wrap.append(input);form.append(wrap);
+ }
+ const save=node('button','Guardar registro');save.type='submit';form.append(save);
+ if(editing)form.append(button('Cancelar',()=>{editing=null;render();},'secondary'));
+ form.onsubmit=e=>{e.preventDefault();run(async()=>{save.disabled=true;try{
+  const data={};for(const [key,input] of Object.entries(fields)){data[key]=input.type==='number'?Number(input.value):input.value.trim();if(data[key]==='')throw new Error('Completa todos los campos.');}
+  if(editing) saveRecords(records.map(r => r.id === editing ? {...r,data} : r));
+  else saveRecords([{id:crypto.randomUUID(),module,data,created_at:new Date().toISOString()},...records]);
+  editing=null;await load();notify('Registro guardado en este navegador.');
+ }finally{save.disabled=false;}});};
+ if(module==='sensores' && !editing) form.append(button('Generar medición virtual',()=>{
+    if(!fields.parcela.value){notify('Selecciona una parcela primero.');return;}
+    fields.humedad.value=Math.round(20+Math.random()*65);
+    fields.temperatura.value=Math.round(15+Math.random()*25);
+    fields.crecimiento.value=Math.round(Math.random()*100);
+    fields.salud.value=Math.round(40+Math.random()*60);
+    notify('Valores simulados. Presiona Guardar registro para almacenarlos.');
+ },'secondary'));
+ p.append(form);
+ const t=panel('Registros guardados');const rows=list(module);
+ if(!rows.length){t.append(node('p','Todavía no hay registros.','muted'));return;}
+ const wrap=node('div',undefined,'tablewrap');const table=node('table');const head=node('tr');for(const [,label] of schemas[module])head.append(node('th',label));head.append(node('th','Acciones'));table.append(head);
+ for(const r of rows){const tr=node('tr');for(const [key,,type] of schemas[module])tr.append(node('td',type==='plot'?plotName(r.data[key]):String(r.data[key]??'')));const td=node('td');td.append(button('Editar',()=>{editing=r.id;render();},'secondary'),button('Eliminar',()=>run(async()=>{if(!confirm('¿Eliminar este registro?'))return;if(module==='parcelas' && records.some(x=>x.data.parcela===r.id)) throw new Error('Elimina primero los registros asociados a esta parcela.'); saveRecords(records.filter(x=>x.id!==r.id));editing=null;await load();notify('Registro eliminado.');}),'danger'));tr.append(td);table.append(tr);}
+ wrap.append(table);t.append(wrap);
+}
+function dashboard(){
+ const p=panel('Resumen del campo');const g=node('div',undefined,'grid');const balance=list('administracion').reduce((a,r)=>a+(r.data.tipo==='Ingreso'?1:-1)*r.data.monto,0);
+ for(const [label,value] of [['Parcelas',list('parcelas').length],['Agua utilizada',sum('riego','litros')+' L'],['Producción',sum('cosechas','kilos')+' kg'],['Balance registrado',money(balance)]]){const c=node('div',undefined,'panel');c.append(node('small',label),node('div',String(value),'metric'));g.append(c);}p.append(g);
+ const f=panel('Campo virtual');const plots=node('div',undefined,'grid');for(const r of list('parcelas')){const m=latest(r.id);const c=node('div',undefined,'plot');c.append(node('h3',r.data.nombre),node('p',r.data.cultivo+' · '+r.data.area+' m²'),node('p',m?'Humedad: '+m.humedad+'%':'Sin mediciones'));if(m){const b=node('div',undefined,'bar');const s=node('span');s.style.width=Math.max(0,Math.min(100,m.humedad))+'%';b.append(s);c.append(b);}c.append(button('Ver parcela',()=>{current='parcelas';editing=r.id;render();}));plots.append(c);}f.append(plots);if(!list('parcelas').length)f.append(node('p','Agrega tu primera parcela desde el menú.'));
+}
+function recommendations(){const p=panel('Análisis por reglas');p.append(node('p','Umbrales ilustrativos; no sustituyen una evaluación agronómica.','muted'));for(const r of list('parcelas')){const m=latest(r.id);p.append(node('p',r.data.nombre+': '+(!m?'Registra una medición.':m.humedad<35?'Revisar necesidad de riego.':m.temperatura>35?'Revisar estrés térmico.':m.salud<60?'Inspeccionar salud del cultivo.':'Sin alertas según los umbrales de demostración.')));}if(!list('parcelas').length)p.append(node('p','Sin datos para analizar.'));}
+function impact(){const p=panel('Consumo de agua');const actual=sum('riego','litros'),ref=sum('riego','referencia');p.append(node('p','Consumo registrado: '+actual+' L'),node('p','Referencia ingresada: '+ref+' L'),node('div',ref?((ref-actual)/ref*100).toFixed(1)+'% de diferencia respecto a la referencia':'Sin referencia suficiente','metric'));}
+function reports(){const p=panel('Exportar registros');for(const [key,fields] of Object.entries(schemas)){const rows=list(key);p.append(node('h3',menus[key]+' ('+rows.length+')'));for(const r of rows){p.append(node('p',fields.map(([k,l,t])=>l+': '+(t==='plot'?plotName(r.data[k]):r.data[k])).join(' · ')));}}p.append(button('Descargar JSON',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));const a=node('a');a.href=url;a.download='agro-registros.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}),button('Imprimir resumen',()=>window.print(),'secondary'));}
+async function init() {
+    for (const [key,label] of Object.entries(menus)) {
+        const b = button(label, () => { current=key; editing=null; render(); });
+        b.dataset.module=key; $('nav').append(b);
+    }
+}
+run(init);
+</script>
+</body>
+</html>
