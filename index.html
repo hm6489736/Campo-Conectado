@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AGRO CONECTA UMB 2.9</title>
+<title>AGRO CONECTA UMB 3.0 Lite</title>
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px system-ui,sans-serif; background: #081710; color: #e5f5eb; }
@@ -40,7 +40,7 @@ th,td { text-align: left; padding: 12px; border-bottom: 1px solid #345344; }
 .bar span { display: block; height: 100%; background: #50d99a; }
 @media(max-width:760px) { #app { grid-template-columns: 1fr; } nav { grid-template-columns: repeat(2,1fr); } main { padding: 14px; } }
 
-body{background:radial-gradient(ellipse at top right,#174b35,transparent 60%),#081710} aside{border-right:1px solid #38634e} .panel{box-shadow:0 12px 30px #0002} #auth{margin:10vh auto;max-width:500px;border-top:4px solid #51df98;box-shadow:0 25px 90px #0007} #auth h1{font-size:30px} #auth:before{content:'AGRICULTURE • IoT • 2.4';font-size:12px;letter-spacing:3px;color:#51df98} .plot{transform:perspective(650px) rotateX(8deg);box-shadow:0 12px 0 #234321,0 20px 24px #0005} .plot:hover{transform:perspective(650px) rotateX(0) translateY(-5px)} .v2chart{display:flex;align-items:end;gap:6px;height:150px;overflow:auto;border-bottom:1px solid #729383;padding:8px}.v2chart div{min-width:24px;flex:1;background:#51df98;border-radius:5px 5px 0 0}.v2network{display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:12px}.v2pulse{animation:pulse 1.5s infinite}@keyframes pulse{50%{opacity:.35;transform:scale(.95)}} body.light{background:#eef5ef;color:#163a28} .light .panel,.light aside{background:#fff;color:#163a28;border-color:#c6d9cb}.light input,.light select{background:#f3f8f4;color:#163a28}.light label,.light small,.light .muted,.light nav button{color:#315844}.light .metric{color:#167344}.light .plot{color:white}.light nav button.active{color:white} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}} @media print{aside,header,button,#message,#v2tools{display:none!important}#app{display:block}body,.panel{background:white!important;color:black!important;box-shadow:none!important}small,.muted{color:black!important}}
+body{background:radial-gradient(ellipse at top right,#174b35,transparent 60%),#081710} aside{border-right:1px solid #38634e} .panel{box-shadow:0 12px 30px #0002} #auth{margin:10vh auto;max-width:500px;border-top:4px solid #51df98;box-shadow:0 25px 90px #0007} #auth h1{font-size:30px} #auth:before{content:'AGRICULTURE • IoT';font-size:12px;letter-spacing:3px;color:#51df98} .plot{transform:perspective(650px) rotateX(8deg);box-shadow:0 12px 0 #234321,0 20px 24px #0005} .plot:hover{transform:perspective(650px) rotateX(0) translateY(-5px)} .v2chart{display:flex;align-items:end;gap:6px;height:150px;overflow:auto;border-bottom:1px solid #729383;padding:8px}.v2chart div{min-width:24px;flex:1;background:#51df98;border-radius:5px 5px 0 0}.v2network{display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:12px}.v2pulse{animation:pulse 1.5s infinite}@keyframes pulse{50%{opacity:.35;transform:scale(.95)}} body.light{background:#eef5ef;color:#163a28} .light .panel,.light aside{background:#fff;color:#163a28;border-color:#c6d9cb}.light input,.light select{background:#f3f8f4;color:#163a28}.light label,.light small,.light .muted,.light nav button{color:#315844}.light .metric{color:#167344}.light .plot{color:white}.light nav button.active{color:white} @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}} @media print{aside,header,button,#message,#v2tools{display:none!important}#app{display:block}body,.panel{background:white!important;color:black!important;box-shadow:none!important}small,.muted{color:black!important}}
 
 /* Navegación inferior retráctil */
 #app { display:block; min-height:100vh; }
@@ -119,6 +119,43 @@ button:active:not(:disabled) { transform:translateY(1px); box-shadow:none; }
 <style>
 #maiz-roam{position:fixed;z-index:9999;width:132px;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}#maiz-roam[hidden],#maiz-show[hidden],.roam-bubble[hidden]{display:none!important}#maiz-roam .agromaiz-avatar{width:94px;height:118px;pointer-events:auto;cursor:grab;touch-action:none;user-select:none}#maiz-roam.dragging .agromaiz-avatar{cursor:grabbing;animation:none}.roam-controls{display:flex;gap:3px;pointer-events:auto}.roam-controls button,#maiz-show{padding:5px 9px;min-width:30px;border-radius:12px}.roam-bubble{position:absolute;bottom:100%;width:min(220px,45vw);max-height:110px;overflow:auto;background:#153d2c;color:white;border-radius:12px;padding:9px;font-size:12px;pointer-events:auto;box-shadow:0 4px 18px #0005}#maiz-show{position:fixed;right:12px;top:90px;z-index:9999} @media print{#maiz-roam,#maiz-show{display:none!important}}
 </style><style>#maiz-roam .agromaiz-avatar{animation:none}#maiz-roam .roam-bubble{position:absolute;bottom:100%;right:0;max-width:min(260px,90vw);}</style>
+<style>
+/* 3.0 Lite: visual only; functionality unchanged */
+@media screen {
+body { background-color:#15271e; color:#e9f2eb; font-size:15px; }
+body.light { background-color:#edf3ed; color:#243e2c; }
+body,body.light { background-blend-mode:normal,soft-light; }
+.panel,#auth,#app header,#app aside { background:#20372a; border:1px solid #405c49; border-radius:10px; box-shadow:none; backdrop-filter:none; }
+.light .panel,.light #auth,.light #app header,.light #app aside { background:#fff; border-color:#d3dfd5; }
+#auth { max-width:440px; margin:8vh auto; padding:24px; }
+#auth::after { display:none; }
+#auth h1 { font-size:26px; text-shadow:none; }
+#auth::before { letter-spacing:1px; color:#a6d8b4; }
+.light #auth::before { color:#427653; }
+#app main { max-width:1200px; }
+#app header { padding:12px 16px; }
+.panel { padding:16px; margin-bottom:14px; }
+.panel h2 { font-size:20px; margin-top:0; }
+.grid { gap:12px; }
+.metric { font-size:26px; color:#a2d9ad; text-shadow:none; }
+.light .metric { color:#287345; }
+button { background:#a3d3ad; color:#183a24; border-radius:6px; font-weight:600; }
+.secondary { background:#46634e; color:white; }
+.danger { background:#8a4545; color:white; }
+input,select { border-radius:6px; }
+#app aside { border-radius:10px 10px 0 0; padding:10px 16px; }
+#nav button { border-radius:6px; border-color:#49634f; }
+#nav button.active { background:#376347; color:white; border-color:#83b791; }
+.light #nav button:not(.active) { border-color:#d3dfd5; }
+#auth,#content > .panel,.grid > .panel,.grid > .panel:hover,.metric,.plot,.plot:hover,.plot:focus-within,.plot h3,.plot p,.plot button,button:hover:not(:disabled),button:active:not(:disabled),#nav button:hover:not(:disabled),#nav button.active,#bottomDock:not(.collapsed) #nav,.v2chart div,.v2network h3:nth-child(odd),.v2network h3:nth-child(odd):hover { animation:none; transform:none; box-shadow:none; transition:none; }
+.grid,#nav,.v2chart,.v2network { perspective:none; }
+.plot { background:#416c39; border:1px solid #8db47d; text-shadow:none; border-radius:8px; }
+.plot .bar span,.v2chart div { background:#82bd91; animation:none; }
+.v2network h3:nth-child(odd) { background:transparent; border-radius:8px; }
+.agromaiz-head { border-radius:10px; background:transparent; }
+@media(max-width:760px) { #auth { margin:5vh 14px; } #app main { padding-left:12px; padding-right:12px; } }
+}
+</style>
 </head>
 <body>
 <div id="v2tools" class="actions" style="padding:12px;justify-content:flex-end"></div>
